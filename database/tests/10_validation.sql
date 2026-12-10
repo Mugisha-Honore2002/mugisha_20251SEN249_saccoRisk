@@ -51,8 +51,10 @@ UNION ALL SELECT 'members joined after their loan was posted', COUNT(*) FROM mem
   JOIN loan_borrower lb ON lb.member_id = m.member_id
   JOIN loan l ON l.loan_id = lb.loan_id WHERE m.join_date > l.posted_at;
 
--- D. Constraints still enabled and validated, and none with a system name. Both must be 0.
+-- D. Table constraints (P, U, R, C) enabled and validated, and none with a system name. Both must be 0.
+-- (The WITH READ ONLY view constraint, type O, is always NOT VALIDATED, so it is not counted.)
 SELECT COUNT(*) AS not_enabled_or_validated FROM user_constraints
- WHERE table_name <> 'STG_KIVA_LOANS' AND (status <> 'ENABLED' OR validated <> 'VALIDATED');
+ WHERE table_name <> 'STG_KIVA_LOANS' AND constraint_type IN ('P','U','R','C')
+   AND (status <> 'ENABLED' OR validated <> 'VALIDATED');
 SELECT COUNT(*) AS system_named FROM user_constraints
  WHERE table_name <> 'STG_KIVA_LOANS' AND generated = 'GENERATED NAME';

@@ -30,8 +30,8 @@ INSERT INTO loan_product (product_name, repayment_interval, interest_rate, max_a
 VALUES ('CK test', 'weekly', 10, 1000, 12);
 ROLLBACK;
 
--- 5b. CHECK on UPDATE: a negative loan amount.  Expect ORA-02290 (CK_LOAN_LOAN_AMOUNT).
-UPDATE loan SET loan_amount = -5 WHERE loan_id = (SELECT MIN(loan_id) FROM loan);
+-- 5b. CHECK on UPDATE: a loan term of zero months (only this check can fail).  Expect ORA-02290 (CK_LOAN_TERM_MONTHS).
+UPDATE loan SET term_months = 0 WHERE loan_id = (SELECT MIN(loan_id) FROM loan);
 ROLLBACK;
 
 -- 5c. CHECK on UPDATE: funded amount larger than the loan.  Expect ORA-02290 (CK_LOAN_FUNDED_AMOUNT).
@@ -44,7 +44,9 @@ INSERT INTO member (member_code, join_date) VALUES ('TEST_DEFAULT', SYSDATE);
 SELECT member_code, gender FROM member WHERE member_code = 'TEST_DEFAULT';
 ROLLBACK;
 
--- Constraints are still enabled and validated after the tests: both counts must be 0.
+-- Table constraints (P, U, R, C) are still enabled and validated after the tests: the count must be 0.
+-- A WITH READ ONLY view (type O) is always shown as NOT VALIDATED, so it is not counted here.
 SELECT COUNT(*) AS not_enabled_or_validated
   FROM user_constraints
- WHERE table_name <> 'STG_KIVA_LOANS' AND (status <> 'ENABLED' OR validated <> 'VALIDATED');
+ WHERE table_name <> 'STG_KIVA_LOANS' AND constraint_type IN ('P','U','R','C')
+   AND (status <> 'ENABLED' OR validated <> 'VALIDATED');

@@ -36,7 +36,7 @@ SELECT b.branch_code, b.branch_name, l.currency_code,
 CREATE OR REPLACE VIEW vw_member_safe AS
 SELECT member_code, gender, join_date
   FROM member
-WITH READ ONLY;
+WITH READ ONLY CONSTRAINT ro_vw_member_safe;
 
 -- ---------------------------------------------------------------- QUERY EACH VIEW (screenshot)
 SELECT * FROM vw_loan_report ORDER BY loan_id FETCH FIRST 10 ROWS ONLY;

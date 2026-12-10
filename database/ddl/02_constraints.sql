@@ -92,4 +92,5 @@ SELECT COUNT(*) AS system_named
 -- Constraints that are not enabled and validated: must be 0.
 SELECT COUNT(*) AS not_enabled_or_validated
   FROM user_constraints
- WHERE table_name <> 'STG_KIVA_LOANS' AND (status <> 'ENABLED' OR validated <> 'VALIDATED');
+ WHERE table_name <> 'STG_KIVA_LOANS' AND constraint_type IN ('P','U','R','C')
+   AND (status <> 'ENABLED' OR validated <> 'VALIDATED');
