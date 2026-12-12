@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import { getDashboard } from '../controllers/dashboardController.js';
+import { getTableRows,createRow,updateRow,deleteRow } from '../controllers/tableController.js';
+import { login,register } from '../controllers/authController.js';
+import { requireAuth,requireAdmin } from '../middleware/auth.js';
+const router=Router();
+router.get('/health',(_req,res)=>res.json({success:true,api:'SACCO Risk API'}));
+router.post('/auth/login',login);router.post('/auth/register',register);
+router.use(requireAuth);
+router.get('/auth/me',(req,res)=>res.json({success:true,user:req.user}));
+router.get('/dashboard',getDashboard);
+router.get('/data/:name',getTableRows);
+router.post('/data/:name',createRow);
+router.put('/data/:name/:id',updateRow);
+router.delete('/data/:name/:id',requireAdmin,deleteRow);
+export default router;
