@@ -41,3 +41,4 @@ export async function closePool() {
     pool = undefined;
   }
 }
+
