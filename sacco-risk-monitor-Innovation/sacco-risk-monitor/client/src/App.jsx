@@ -6,6 +6,8 @@ import {
   Search, Settings, ShieldCheck, Users, Wallet, X
 } from "lucide-react";
 import { getDashboard, getRows, getHealth, login, register, saveSession, clearSession, getToken, createRow, updateRow, deleteRow } from "./services/api";
+import RecordForm from "./RecordForm.jsx";
+import Reports from "./Reports.jsx";
 
 const nav = [
   { section: "WORKSPACE", items: [
@@ -24,7 +26,7 @@ const nav = [
 ];
 
 const fmt = (n) => Number(n || 0).toLocaleString();
-const titleCase = (s) => s.replaceAll("_", " ").toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase());
+const titleCase = (s) => s.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
 
 function Sidebar({ page, setPage, open, setOpen }) {
   return <aside className={`sidebar ${open ? "sidebar-open" : ""}`}>
@@ -74,14 +76,16 @@ function DataPage({page}) {
     branches:["Branches","SACCO branch records","branches"], products:["Loan products","Available loan product records","products"]
   }[page];
   const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[search,setSearch]=useState("");
-  const [keys,setKeys]=useState([]); const [refresh,setRefresh]=useState(0); const [busy,setBusy]=useState(false);
+  const [keys,setKeys]=useState([]); const [refresh,setRefresh]=useState(0); const [editor,setEditor]=useState(null);
   useEffect(()=>{let alive=true;setLoading(true);setError("");getRows(config[2]).then(d=>{if(alive){setRows(d.rows||[]);setKeys(d.keys||[])}}).catch(e=>{if(alive)setError(e.message)}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[config[2],refresh]);
   const columns=useMemo(()=>rows.length?Object.keys(rows[0]):[],[rows]);
   const filtered=useMemo(()=>rows.filter(row=>Object.values(row).some(v=>String(v??"").toLowerCase().includes(search.toLowerCase()))),[rows,search]);
   return <><div className="welcome-row"><div><div className="eyebrow">DATA MANAGEMENT</div><h1>{config[0]}</h1><p>{config[1]}</p></div><div className="date-pill"><Activity size={15}/> Oracle data</div></div>
-    <section className="panel table-panel"><div className="table-toolbar"><div><h2>{config[0]} directory</h2><p>{loading?"Loading records…":`${filtered.length} records shown`}</p></div><div className="table-tools">{<button className="auth-submit" disabled={busy} onClick={async()=>{const values={};for(const c of columns){const v=window.prompt(`Value for ${c} (leave blank to omit)`);if(v!==null&&v!=="")values[c]=v;}if(!Object.keys(values).length)return;try{setBusy(true);await createRow(config[2],values);setRefresh(x=>x+1)}catch(e){alert(e.message)}finally{setBusy(false)}}}>＋ Add record</button>}<div className="search-box"><Search size={16}/><input placeholder="Search records..." value={search} onChange={e=>setSearch(e.target.value)}/></div></div></div>
-    {error?<div className="empty-state"><AlertTriangle size={26}/><b>Could not load records</b><span>{error}</span></div>:loading?<div className="empty-state">Loading Oracle records…</div>:!rows.length?<div className="empty-state">No records were returned from this table.</div>:<div className="table-scroll"><table><thead><tr>{columns.map(c=><th key={c}>{titleCase(c)}</th>)}<th>Actions</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={i}>{columns.map(c=><td key={c}>{r[c]===null?"—":String(r[c])}</td>)}<td><button onClick={async()=>{if(!keys.length){alert("No primary key found; editing is unavailable.");return}const id=r[keys[0]];const values={};for(const c of columns){if(keys.includes(c))continue;const v=window.prompt(`New value for ${c}`,r[c]??"");if(v!==null&&v!==String(r[c]??""))values[c]=v;}if(!Object.keys(values).length)return;try{await updateRow(config[2],id,values);setRefresh(x=>x+1)}catch(e){alert(e.message)}}}>Edit</button> <button onClick={async()=>{if(!window.confirm("Delete this record?"))return;if(!keys.length){alert("No primary key found; deletion is unavailable.");return}try{await deleteRow(config[2],r[keys[0]]) ;setRefresh(x=>x+1)}catch(e){alert(e.message)}}}>Delete</button></td></tr>)}</tbody></table></div>}
-    </section></>;
+    <section className="panel table-panel"><div className="table-toolbar"><div><h2>{config[0]} directory</h2><p>{loading?"Loading records…":`${filtered.length} records shown`}</p></div><div className="table-tools"><button className="auth-submit" disabled={loading||!columns.length} onClick={()=>setEditor({row:null})}>＋ Add record</button><div className="search-box"><Search size={16}/><input placeholder="Search records..." value={search} onChange={e=>setSearch(e.target.value)}/></div></div></div>
+    {error?<div className="empty-state"><AlertTriangle size={26}/><b>Could not load records</b><span>{error}</span></div>:loading?<div className="empty-state">Loading Oracle records…</div>:!rows.length?<div className="empty-state">No records were returned from this table.</div>:<div className="table-scroll"><table><thead><tr>{columns.map(c=><th key={c}>{titleCase(c)}</th>)}<th>Actions</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={i} onClick={()=>setEditor({row:r})}>{columns.map(c=><td key={c}>{r[c]===null?"—":String(r[c])}</td>)}<td><button onClick={e=>{e.stopPropagation();setEditor({row:r})}}>Edit</button><button onClick={async e=>{e.stopPropagation();if(!keys.length){alert("No primary key found; deletion is unavailable.");return}if(!window.confirm("Delete this record?"))return;try{await deleteRow(config[2],r[keys[0]]);setRefresh(x=>x+1)}catch(x){alert(x.message)}}}>Delete</button></td></tr>)}</tbody></table></div>}
+    </section>
+    {editor&&<RecordForm title={config[0]} row={editor.row} columns={columns} keys={keys} label={titleCase} onClose={()=>setEditor(null)} onSave={async values=>{if(editor.row)await updateRow(config[2],editor.row[keys[0]],values);else await createRow(config[2],values);setRefresh(x=>x+1)}}/>}
+    </>;
 }
 
 function Workspace({onLogout,user}){
@@ -93,7 +97,7 @@ function Workspace({onLogout,user}){
   online={online}
   onLogout={onLogout}
   user={user}
-/><div className="page-content">{page==="dashboard"?<Dashboard counts={counts} loading={loading} error={error} setPage={setPage}/>:page==="reports"?<div className="welcome-row"><div><div className="eyebrow">INSIGHTS</div><h1>Reports</h1><p>Analytics and portfolio reporting will be connected to your five Oracle window-function queries.</p></div></div>:<DataPage key={page} page={page}/>}<footer>© 2026 SACCO Micro-Loan & Risk Monitor <span>Secure internal workspace</span></footer></div></main></div>;
+/><div className="page-content">{page==="dashboard"?<Dashboard counts={counts} loading={loading} error={error} setPage={setPage}/>:page==="reports"?<Reports/>:<DataPage key={page} page={page}/>}<footer>© 2026 SACCO Micro-Loan & Risk Monitor <span>Secure internal workspace</span></footer></div></main></div>;
 }
 
 function AuthScreen({onSuccess}) {

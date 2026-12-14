@@ -9,3 +9,5 @@ export const getDashboard=()=>request('/dashboard');export const getRows=name=>r
 export const createRow=(name,body)=>request(`/data/${name}`,{method:'POST',body});
 export const updateRow=(name,id,body)=>request(`/data/${name}/${encodeURIComponent(id)}`,{method:'PUT',body});
 export const deleteRow=(name,id)=>request(`/data/${name}/${encodeURIComponent(id)}`,{method:'DELETE'});
+
+export const getReport=id=>request(`/reports/${id}`);

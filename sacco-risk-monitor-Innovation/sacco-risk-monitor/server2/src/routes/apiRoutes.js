@@ -1,3 +1,4 @@
+import { getReport } from '../controllers/reportController.js';
 import { Router } from 'express';
 import { getDashboard } from '../controllers/dashboardController.js';
 import { getTableRows,createRow,updateRow,deleteRow } from '../controllers/tableController.js';
@@ -9,6 +10,7 @@ router.post('/auth/login',login);router.post('/auth/register',register);
 router.use(requireAuth);
 router.get('/auth/me',(req,res)=>res.json({success:true,user:req.user}));
 router.get('/dashboard',getDashboard);
+router.get('/reports/:id',getReport);
 router.get('/data/:name',getTableRows);
 router.post('/data/:name',createRow);
 router.put('/data/:name/:id',updateRow);
